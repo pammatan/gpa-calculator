@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เครื่องคำนวณเกรดเฉลี่ย (GPA Calculator)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --paper: #F6F2EA;
+    --paper-line: #DCD3BE;
+    --ink: #232017;
+    --ink-soft: #6b6355;
+    --navy: #1F3A5F;
+    --navy-deep: #14263F;
+    --brass: #9C7A3C;
+    --good: #3E6B4F;
+    --warn: #A94438;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    background:
+      repeating-linear-gradient(var(--paper) 0 39px, var(--paper-line) 39px 40px),
+      var(--paper);
+    color: var(--ink);
+    font-family: 'Sarabun', sans-serif;
+    min-height:100vh;
+    padding: 48px 20px 80px;
+  }
+
+  .sheet{
+    max-width: 880px;
+    margin: 0 auto;
+  }
+
+  .masthead{
+    display:flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px 28px;
+    flex-wrap: wrap;
+    border-bottom: 3px solid var(--ink);
+    padding-bottom: 18px;
+    margin-bottom: 6px;
+  }
+
+  .brand{
+    display: flex;
+    justify-content: center;
+    margin-bottom: 22px;
+  }
+
+  .brand-logo{
+    display: block;
+    width: clamp(96px, 16vw, 128px);
+    height: clamp(96px, 16vw, 128px);
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: center;
+    box-shadow: 0 2px 10px rgba(90, 40, 130, 0.18);
+  }
+
+  h1{
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: clamp(32px, 5vw, 48px);
+    margin: 0;
+    line-height: 1.05;
+    color: var(--navy-deep);
+  }
+
+  .term-field{
+    text-align: right;
+    font-size: 13px;
+    color: var(--ink-soft);
+    flex: 1 1 280px;
+    min-width: min(100%, 280px);
+    max-width: 100%;
+  }
+
+  .term-grow{
+    display: inline-grid;
+    vertical-align: top;
+    max-width: 100%;
+  }
+
+  .term-grow-sizer,
+  .term-field input{
+    font-family: 'Sarabun', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    padding: 3px 2px;
+    min-width: 16ch;
+  }
+
+  .term-grow-sizer{
+    grid-area: 1 / 1;
+    visibility: hidden;
+    white-space: pre;
+    padding-right: 1.2ch;
+  }
+
+  .term-field input{
+    grid-area: 1 / 1;
+    width: 100%;
+    border: none;
+    border-bottom: 1px dashed var(--paper-line);
+    background: transparent;
+    color: var(--ink);
+    text-align: right;
+  }
+  .term-field input:focus{ outline: none; border-bottom-color: var(--navy); }
+
+  .section-title{
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: clamp(22px, 3.5vw, 28px);
+    color: var(--navy-deep);
+    margin: 0 0 8px;
+  }
+
+  .section-block{
+    margin-top: 52px;
+    padding-top: 28px;
+    border-top: 1px solid var(--paper-line);
+  }
+
+  .subhead{
+    font-size: 14.5px;
+    color: var(--ink-soft);
+    margin: 14px 0 30px;
+    max-width: 60ch;
+  }
+
+  table{
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 18px;
+  }
+
+  thead th{
+    text-align: left;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    font-weight: 600;
+    padding: 0 10px 10px;
+    border-bottom: 2px solid var(--ink);
+  }
+  thead th.num{ text-align:center; }
+
+  tbody td{
+    padding: 10px;
+    border-bottom: 1px solid var(--paper-line);
+    vertical-align: middle;
+  }
+
+  tbody tr:hover{ background: rgba(31,58,95,0.035); }
+
+  .subj-input{
+    width: 100%;
+    border: none;
+    background: transparent;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 15px;
+    color: var(--ink);
+    padding: 6px 4px;
+    border-radius: 4px;
+  }
+  .subj-input:focus{ outline: none; background: #fff; box-shadow: 0 0 0 1.5px var(--navy); }
+
+  .credit-input,
+  .score-input{
+    width: 72px;
+    text-align:center;
+  }
+  .credit-input{ width: 56px; }
+
+  select.grade-select{
+    font-family: 'Sarabun', sans-serif;
+    font-size: 15px;
+    padding: 7px 8px;
+    border: 1px solid var(--paper-line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    width: 100%;
+  }
+  select.grade-select:focus{ outline: none; border-color: var(--navy); }
+
+  .points-cell{
+    text-align:center;
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    color: var(--navy);
+  }
+
+  .remove-btn{
+    background:none;
+    border:none;
+    color: var(--warn);
+    font-size: 18px;
+    cursor:pointer;
+    line-height:1;
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .remove-btn:hover{ background: rgba(169,68,56,0.1); }
+  .remove-btn:focus-visible, .subj-input:focus-visible, .credit-input:focus-visible, .score-input:focus-visible, select:focus-visible, button:focus-visible{
+    outline: 2px solid var(--navy); outline-offset: 2px;
+  }
+
+  .toolbar{
+    display:flex;
+    justify-content: space-between;
+    align-items:center;
+    margin-bottom: 40px;
+  }
+
+  .add-btn{
+    background: none;
+    border: 1.5px dashed var(--ink-soft);
+    color: var(--ink-soft);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px;
+    padding: 9px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .add-btn:hover{ border-color: var(--navy); color: var(--navy); }
+
+  .scale-note{
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+
+  .result{
+    border-top: 3px solid var(--ink);
+    border-bottom: 3px solid var(--ink);
+    padding: 28px 4px;
+    display:flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  .result-label{
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--brass);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .result-sub{
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+
+  .gpa-number{
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: clamp(56px, 9vw, 88px);
+    color: var(--navy-deep);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gpa-honor{
+    font-size: 14px;
+    margin-top: 8px;
+    font-weight: 600;
+  }
+  .honor-good{ color: var(--good); }
+  .honor-warn{ color: var(--warn); }
+  .honor-mid{ color: var(--brass); }
+
+  .grade-key{
+    margin-top: 36px;
+    padding-top: 20px;
+  }
+
+  .grade-key-title{
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+
+  .key-grid{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px 18px;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+  }
+  .key-grid span b{ color: var(--ink); font-family:'Fraunces', serif; }
+
+  footer{
+    text-align:center;
+    margin-top: 50px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .pdf-btn{
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--navy);
+    color: #fff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .pdf-btn:hover{ background: var(--navy-deep); }
+  .pdf-btn:disabled{ opacity: 0.7; cursor: wait; }
+
+  .actions{
+    display:flex;
+    justify-content: flex-end;
+    margin: 8px 0 22px;
+  }
+
+  @media (max-width: 600px){
+    .masthead{ flex-direction: column; align-items: flex-start; gap: 14px; }
+    .term-field{ text-align:left; flex-basis: 100%; }
+    .term-field input{ text-align:left; }
+    thead th:nth-child(1){ width: 40%; }
+    .key-grid{ grid-template-columns: repeat(2, 1fr); }
+    .result{ flex-direction: column; align-items: flex-start; }
+    .actions{ justify-content: stretch; }
+    .pdf-btn{ width: 100%; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; }
+  }
+
+  @page{
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  body.exporting-pdf .no-print,
+  body.exporting-pdf .add-btn,
+  body.exporting-pdf .remove-btn{
+    display: none !important;
+  }
+  body.exporting-pdf thead th:last-child,
+  body.exporting-pdf tbody td:last-child{
+    display: none;
+  }
+  body.exporting-pdf .subj-input,
+  body.exporting-pdf select.grade-select,
+  body.exporting-pdf .term-field input{
+    box-shadow: none !important;
+    background: transparent !important;
+    border-color: transparent;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  body.exporting-pdf select.grade-select{
+    border: none;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  body.exporting-pdf{
+    padding: 0;
+  }
+  body.exporting-pdf .sheet{
+    max-width: 190mm;
+  }
+  body.exporting-pdf .brand{ margin-bottom: 10px; }
+  body.exporting-pdf .brand-logo{ width: 64px; height: 64px; }
+  body.exporting-pdf h1{ font-size: 26px; }
+  body.exporting-pdf .section-title{ font-size: 18px; }
+  body.exporting-pdf .subhead{ font-size: 12px; margin: 8px 0 12px; }
+  body.exporting-pdf .section-block{ margin-top: 18px; padding-top: 14px; }
+  body.exporting-pdf tbody td{ padding: 5px 8px; }
+  body.exporting-pdf .toolbar{ margin-bottom: 14px; }
+  body.exporting-pdf .result{ padding: 12px 4px; }
+  body.exporting-pdf .gpa-number{ font-size: 42px; }
+  body.exporting-pdf .grade-key{ margin-top: 16px; padding-top: 10px; }
+  body.exporting-pdf footer{ margin-top: 16px; }
+
+  @media print{
+    html, body{
+      width: 210mm;
+      background: var(--paper) !important;
+      padding: 0;
+      margin: 0;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .sheet{
+      max-width: none;
+      width: 100%;
+    }
+    .no-print, .add-btn, .remove-btn, .actions{
+      display: none !important;
+    }
+    thead th:last-child,
+    tbody td:last-child{
+      display: none;
+    }
+    .brand{ margin-bottom: 10px; }
+    .brand-logo{ width: 64px; height: 64px; }
+    h1{ font-size: 26px; }
+    .section-title{ font-size: 18px; }
+    .subhead{ font-size: 12px; margin: 8px 0 12px; }
+    .section-block{ margin-top: 18px; padding-top: 14px; }
+    tbody td{ padding: 5px 8px; }
+    .toolbar{ margin-bottom: 14px; }
+    .result{ padding: 12px 4px; }
+    .gpa-number{ font-size: 42px; }
+    .grade-key{ margin-top: 16px; padding-top: 10px; }
+    footer{ margin-top: 16px; }
+    .subj-input, select.grade-select, .term-field input{
+      box-shadow: none !important;
+      background: transparent !important;
+      border: none;
+    }
+    tbody tr:hover{ background: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+
+  <div class="brand">
+    <img class="brand-logo" src="logo-dbt-kvc.png" alt="DBT tech Digital Business Technology KVC">
+  </div>
+
+  <div class="masthead">
+    <div>
+      <h1>เกรดเฉลี่ยของฉัน</h1>
+    </div>
+    <div class="term-field">
+      ชื่อ-สกุล / ภาคการศึกษา<br>
+      <label class="term-grow">
+        <span class="term-grow-sizer" id="termNameSizer"></span>
+        <input type="text" id="termName" placeholder="เช่น ภาคเรียนที่ 1/2569" autocomplete="name">
+      </label>
+    </div>
+  </div>
+
+  <div class="actions no-print">
+    <button class="pdf-btn" id="savePdf" type="button">บันทึกใบเกรดเป็น PDF (A4)</button>
+  </div>
+
+  <h2 class="section-title">รายวิชาและเกรดเฉลี่ย</h2>
+  <p class="subhead">กรอกชื่อวิชา หน่วยกิต และเกรดที่ได้ในแต่ละวิชา คะแนนงานที่ส่งด้านล่างจะถูกแปลงเป็นเกรดแล้วนำไปคิด GPA รวมด้วย</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>รายวิชา</th>
+        <th class="num">หน่วยกิต</th>
+        <th class="num">เกรด</th>
+        <th class="num">แต้มระดับ × หน่วยกิต</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <div class="toolbar">
+    <button class="add-btn" id="addRow" type="button">+ เพิ่มรายวิชา</button>
+    <div class="scale-note">อ้างอิงระบบ 4 แต้ม (A = 4.00)</div>
+  </div>
+
+  <div class="result">
+    <div>
+      <div class="result-label">เกรดเฉลี่ยสะสม</div>
+      <div class="result-sub" id="creditSummary">หน่วยกิตรวม 0 หน่วยกิต</div>
+    </div>
+    <div style="text-align:right;">
+      <div class="gpa-number" id="gpaValue">0.00</div>
+      <div class="gpa-honor" id="gpaHonor"></div>
+    </div>
+  </div>
+
+  <div class="section-block">
+    <h2 class="section-title">คะแนนงานที่ส่ง</h2>
+    <p class="subhead">กรอกชื่องาน คะแนนที่ได้ และคะแนนเต็ม ระบบจะคิดร้อยละ แปลงเป็นเกรด แล้วรวมเข้ากับเกรดเฉลี่ยสะสม โดยใช้น้ำหนักตามคะแนนเต็มของแต่ละงาน</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ชื่องาน</th>
+          <th class="num">คะแนนที่ได้</th>
+          <th class="num">คะแนนเต็ม</th>
+          <th class="num">ร้อยละ</th>
+          <th class="num">เกรด</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="taskRows"></tbody>
+    </table>
+
+    <div class="toolbar">
+      <button class="add-btn" id="addTask" type="button">+ เพิ่มงาน</button>
+      <div class="scale-note">80% ขึ้นไป = A · งานที่คะแนนเต็มมากกว่ามีน้ำหนักใน GPA มากกว่า</div>
+    </div>
+
+    <div class="result">
+      <div>
+        <div class="result-label">คะแนนรวมงานที่ส่ง</div>
+        <div class="result-sub" id="taskSummary">ได้ 0 จาก 0 คะแนน · 0 งาน</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="gpa-number" id="taskPercent">0%</div>
+        <div class="gpa-honor" id="taskHonor"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grade-key">
+    <div class="grade-key-title">ตารางแต้มระดับคะแนน</div>
+    <div class="key-grid" id="gradeKey"></div>
+  </div>
+
+  <footer>ผลงานกิจกรรมที่ 4 — สร้างสรรค์ด้วยความช่วยเหลือของ Generative AI (Code Generation)</footer>
+
+</div>
+
+<script>
+  const GRADES = [
+    { label: "A",  point: 4.0, min: 80 },
+    { label: "B+", point: 3.5, min: 75 },
+    { label: "B",  point: 3.0, min: 70 },
+    { label: "C+", point: 2.5, min: 65 },
+    { label: "C",  point: 2.0, min: 60 },
+    { label: "D+", point: 1.5, min: 55 },
+    { label: "D",  point: 1.0, min: 50 },
+    { label: "F",  point: 0.0, min: 0 },
+  ];
+
+  const rowsEl = document.getElementById('rows');
+  const gpaValueEl = document.getElementById('gpaValue');
+  const gpaHonorEl = document.getElementById('gpaHonor');
+  const creditSummaryEl = document.getElementById('creditSummary');
+  const gradeKeyEl = document.getElementById('gradeKey');
+  const taskRowsEl = document.getElementById('taskRows');
+  const taskPercentEl = document.getElementById('taskPercent');
+  const taskHonorEl = document.getElementById('taskHonor');
+  const taskSummaryEl = document.getElementById('taskSummary');
+
+  let rowCount = 0;
+
+  function gradeOptions(selected){
+    return GRADES.map(g =>
+      `<option value="${g.point}" ${g.label===selected? 'selected':''}>${g.label}</option>`
+    ).join('');
+  }
+
+  function percentToGrade(pct){
+    return GRADES.find(g => pct >= g.min) || GRADES[GRADES.length - 1];
+  }
+
+  function gradeRangeLabel(grade, index){
+    if (grade.label === 'F') return '0–49%';
+    const max = index === 0 ? 100 : GRADES[index - 1].min - 1;
+    return `${grade.min}–${max}%`;
+  }
+
+  function addRow(name = '', credit = 3, gradeLabel = 'A'){
+    rowCount++;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input class="subj-input" type="text" placeholder="ชื่อวิชา" value="${name}"></td>
+      <td class="num"><input class="subj-input credit-input" type="number" min="0" max="10" step="1" value="${credit}"></td>
+      <td class="num">
+        <select class="grade-select">${gradeOptions(gradeLabel)}</select>
+      </td>
+      <td class="points-cell">0.00</td>
+      <td><button class="remove-btn" type="button" title="ลบวิชานี้">✕</button></td>
+    `;
+    rowsEl.appendChild(tr);
+
+    const [subjInput, creditInput] = tr.querySelectorAll('.subj-input');
+    const gradeSelect = tr.querySelector('.grade-select');
+    const removeBtn = tr.querySelector('.remove-btn');
+
+    creditInput.addEventListener('input', calculate);
+    gradeSelect.addEventListener('change', calculate);
+    removeBtn.addEventListener('click', () => { tr.remove(); calculate(); });
+
+    calculate();
+  }
+
+  function calculate(){
+    let totalCredits = 0;
+    let totalPoints = 0;
+
+    rowsEl.querySelectorAll('tr').forEach(tr => {
+      const credit = parseFloat(tr.querySelector('.credit-input').value) || 0;
+      const point = parseFloat(tr.querySelector('.grade-select').value) || 0;
+      const subPoints = credit * point;
+      tr.querySelector('.points-cell').textContent = subPoints.toFixed(2);
+      totalCredits += credit;
+      totalPoints += subPoints;
+    });
+
+    const courseCount = rowsEl.children.length;
+    const courseCredits = totalCredits;
+
+    let totalGot = 0;
+    let totalMax = 0;
+    let taskCredits = 0;
+    let taskPoints = 0;
+
+    taskRowsEl.querySelectorAll('tr').forEach(tr => {
+      const got = parseFloat(tr.querySelector('.got-input').value) || 0;
+      const max = parseFloat(tr.querySelector('.max-input').value) || 0;
+      const pct = max > 0 ? (got / max) * 100 : 0;
+      const grade = percentToGrade(pct);
+      const weight = max / 10;
+      const subPoints = weight * grade.point;
+
+      tr.querySelector('.pct-cell').textContent = pct.toFixed(1) + '%';
+      tr.querySelector('.grade-cell').textContent = max > 0 ? grade.label : '–';
+      totalGot += got;
+      totalMax += max;
+      if (max > 0){
+        taskCredits += weight;
+        taskPoints += subPoints;
+      }
+    });
+
+    totalCredits += taskCredits;
+    totalPoints += taskPoints;
+
+    const gpa = totalCredits > 0 ? (totalPoints / totalCredits) : 0;
+    gpaValueEl.textContent = gpa.toFixed(2);
+
+    const taskCount = taskRowsEl.children.length;
+    const creditBits = [];
+    if (courseCount > 0) creditBits.push(`รายวิชา ${courseCredits}`);
+    if (taskCount > 0) creditBits.push(`งานที่ส่ง ${taskCredits.toFixed(2).replace(/\.00$/, '')}`);
+    creditSummaryEl.textContent = `หน่วยกิตรวม ${(courseCredits + taskCredits).toFixed(2).replace(/\.00$/, '')} หน่วยกิต` +
+      (creditBits.length ? ` · ${creditBits.join(' + ')}` : '');
+
+    let honorText = '';
+    let honorClass = '';
+    if (totalCredits === 0){
+      honorText = '';
+    } else if (gpa >= 3.50){
+      honorText = 'ระดับเกียรตินิยม';
+      honorClass = 'honor-good';
+    } else if (gpa >= 2.00){
+      honorText = 'ผ่านเกณฑ์ปกติ';
+      honorClass = 'honor-mid';
+    } else {
+      honorText = 'ต่ำกว่าเกณฑ์ ควรปรับปรุง';
+      honorClass = 'honor-warn';
+    }
+    gpaHonorEl.textContent = honorText;
+    gpaHonorEl.className = 'gpa-honor ' + honorClass;
+
+    const overall = totalMax > 0 ? (totalGot / totalMax) * 100 : 0;
+    const taskGrade = percentToGrade(overall);
+    taskPercentEl.textContent = totalMax > 0 ? overall.toFixed(1) + '%' : '0%';
+    taskSummaryEl.textContent = totalMax > 0
+      ? `ได้ ${totalGot} จาก ${totalMax} คะแนน · เกรดงานรวม ${taskGrade.label} (${taskGrade.point.toFixed(2)}) · ${taskCount} งาน`
+      : `ได้ 0 จาก 0 คะแนน · ${taskCount} งาน`;
+
+    let taskHonorText = '';
+    let taskHonorClass = '';
+    if (totalMax === 0){
+      taskHonorText = '';
+    } else if (overall >= 80){
+      taskHonorText = `เกรด ${taskGrade.label} · นำไปคิด GPA รวมแล้ว`;
+      taskHonorClass = 'honor-good';
+    } else if (overall >= 50){
+      taskHonorText = `เกรด ${taskGrade.label} · นำไปคิด GPA รวมแล้ว`;
+      taskHonorClass = 'honor-mid';
+    } else {
+      taskHonorText = `เกรด ${taskGrade.label} · ต่ำกว่าเกณฑ์ ควรปรับปรุง`;
+      taskHonorClass = 'honor-warn';
+    }
+    taskHonorEl.textContent = taskHonorText;
+    taskHonorEl.className = 'gpa-honor ' + taskHonorClass;
+  }
+
+  function addTask(name = '', got = 0, max = 10){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input class="subj-input" type="text" placeholder="ชื่องาน" value="${name}"></td>
+      <td class="num"><input class="subj-input score-input got-input" type="number" min="0" max="100" step="0.5" value="${got}"></td>
+      <td class="num"><input class="subj-input score-input max-input" type="number" min="0" max="100" step="0.5" value="${max}"></td>
+      <td class="points-cell pct-cell">0%</td>
+      <td class="points-cell grade-cell">–</td>
+      <td><button class="remove-btn" type="button" title="ลบงานนี้">✕</button></td>
+    `;
+    taskRowsEl.appendChild(tr);
+
+    const gotInput = tr.querySelector('.got-input');
+    const maxInput = tr.querySelector('.max-input');
+    const removeBtn = tr.querySelector('.remove-btn');
+
+    gotInput.addEventListener('input', calculate);
+    maxInput.addEventListener('input', calculate);
+    removeBtn.addEventListener('click', () => { tr.remove(); calculate(); });
+
+    calculate();
+  }
+
+  document.getElementById('addRow').addEventListener('click', () => addRow());
+  document.getElementById('addTask').addEventListener('click', () => addTask());
+
+  const termInput = document.getElementById('termName');
+  const termSizer = document.getElementById('termNameSizer');
+  function syncTermSize(){
+    termSizer.textContent = termInput.value || termInput.placeholder || '';
+  }
+  termInput.addEventListener('input', syncTermSize);
+  syncTermSize();
+
+  gradeKeyEl.innerHTML = GRADES.map((g, i) =>
+    `<span><b>${g.label}</b> = ${g.point.toFixed(2)} · ${gradeRangeLabel(g, i)}</span>`
+  ).join('');
+
+  // Seed with sample rows
+  addRow('คณิตศาสตร์พื้นฐาน', 3, 'A');
+  addRow('ภาษาอังกฤษเพื่อการสื่อสาร', 3, 'B+');
+  addRow('เทคโนโลยีดิจิทัล', 2, 'B');
+
+  addTask('งานที่ 1 ใบงาน HTML', 8, 10);
+  addTask('งานที่ 2 นำเสนอ', 15, 20);
+  addTask('งานที่ 3 โปรเจกต์', 28, 30);
+
+  function safeFilename(name){
+    return name.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  async function downloadA4Pdf(filename){
+    const { jsPDF } = window.jspdf;
+    const sheet = document.querySelector('.sheet');
+    await document.fonts.ready;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+    const canvas = await html2canvas(sheet, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#F6F2EA',
+      logging: false,
+      windowWidth: Math.max(sheet.scrollWidth, 800)
+    });
+
+    const pdf = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4',
+      compress: true
+    });
+
+    const pageW = 210;
+    const pageH = 297;
+    const margin = 8;
+    const usableW = pageW - margin * 2;
+    const usableH = pageH - margin * 2;
+    const imgRatio = canvas.width / canvas.height;
+
+    let renderW = usableW;
+    let renderH = renderW / imgRatio;
+    if (renderH > usableH){
+      renderH = usableH;
+      renderW = renderH * imgRatio;
+    }
+
+    const x = (pageW - renderW) / 2;
+    const y = margin;
+    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+    pdf.addImage(imgData, 'JPEG', x, y, renderW, renderH);
+    pdf.save(filename);
+  }
+
+  document.getElementById('savePdf').addEventListener('click', async () => {
+    const btn = document.getElementById('savePdf');
+    const term = safeFilename(termInput.value || '');
+    const filename = term ? `ใบเกรด-${term}.pdf` : 'ใบเกรด.pdf';
+    const previousTitle = document.title;
+    document.title = filename.replace(/\.pdf$/i, '');
+
+    btn.disabled = true;
+    btn.textContent = 'กำลังสร้าง PDF...';
+    document.body.classList.add('exporting-pdf');
+
+    try{
+      await new Promise((resolve, reject) => {
+        const started = Date.now();
+        (function waitLibs(){
+          if (window.html2canvas && window.jspdf) return resolve();
+          if (Date.now() - started > 8000) return reject(new Error('pdf-libs'));
+          setTimeout(waitLibs, 80);
+        })();
+      });
+      await downloadA4Pdf(filename);
+    } catch (err){
+      console.warn(err);
+      window.print();
+    } finally {
+      document.body.classList.remove('exporting-pdf');
+      document.title = previousTitle;
+      btn.disabled = false;
+      btn.textContent = 'บันทึกใบเกรดเป็น PDF (A4)';
+    }
+  });
+</script>
+
+</body>
+</html>
